@@ -2,25 +2,27 @@
 
 [日本語版はこちら](README.ja.md)
 
-A Google Tag Manager custom tag template for sending events and user properties from an in-app WebView to the Firebase Analytics native SDK.
+A Google Tag Manager (GTM) custom tag template for sending events and user properties from a web page in an in-app WebView to the app's Firebase Analytics SDK.
 
 ## Overview
 
-When a web page is loaded inside a mobile app's WebView, the standard gtag.js or GA4 tag cannot forward event data to the app's Firebase Analytics SDK (the GA4 app stream).
-This template works as a GA4 event tag for the app stream by calling the following JavaScript interfaces implemented in the native app's WebView:
+When a web page is loaded inside a mobile app's WebView, the standard gtag.js or GA4 tag cannot send event data to the app's Firebase Analytics SDK (the GA4 app stream).
+Tags created from this template call the following native interfaces implemented in the app, so that events are recorded in the app stream:
 
 - **Android**: `AnalyticsWebInterface.logEvent` / `AnalyticsWebInterface.setUserProperty`
 - **iOS**: `webkit.messageHandlers.firebase.postMessage`
 
-The template automatically detects which platform is available at runtime and calls the appropriate interface.
-To use this template, the native interface must be implemented in the app's WebView component beforehand.
+The tag detects at runtime whether the Android or the iOS interface is available.
+To use this template, the native interface must already be implemented in the app.
 
 **Firebase official documentation**: [Use Analytics in a WebView](https://firebase.google.com/docs/analytics/webview)
 
 ## Requirements
 
 - Google Tag Manager Web container
-- Firebase Analytics SDK configured in the host app, with the WebView JavaScript interface implemented ([setup instructions](https://firebase.google.com/docs/analytics/webview))
+- An app that hosts the WebView, with the Firebase Analytics SDK installed and the native interface for WebViews implemented ([setup instructions](https://firebase.google.com/docs/analytics/webview#implement-native-interface))
+
+The official documentation also has you implement a "JavaScript handler" on the web page. This template does that job, so you do not need to implement one.
 
 ## Installation
 
@@ -37,50 +39,50 @@ The template is available from the Community Template Gallery.
 
 Enable this to load shared event parameters and user properties from a Google Tag Settings variable.
 
-- If the same parameter or user property name is set both in the settings variable and in this tag, the value set directly in this tag wins
-- Exception: when the value on this tag's side resolves to `undefined`, the settings variable value is kept (the same merge behavior as the standard GA4 event tag)
+- If the same parameter or user property name is set both in the settings variable and in this tag, this tag's value takes precedence
+- However, if the value set in this tag resolves to `undefined`, the settings variable value is used (the same behavior as the standard GA4 event tag)
 - If the selected variable does not return an object, it is ignored
-- `user_properties` in the variable is not sent as an event parameter — each entry is applied via `setUserProperty` (see [User Properties](#user-properties))
-- Web-only `gtag.js` config parameters in the variable are **not** forwarded to Firebase. They control browser-side measurement (cookies, signals, routing) and are meaningless or harmful in an app context, so they are removed: `allow_ad_personalization_signals`, `allow_google_signals`, `client_id`, `cookie_domain`, `cookie_expires`, `cookie_flags`, `cookie_path`, `cookie_prefix`, `cookie_update`, `first_party_collection`, `ignore_referrer`, `send_page_view`, `server_container_url`, `transport_url`, `update` ([GA4 config reference](https://developers.google.com/analytics/devguides/collection/ga4/reference/config))
+- `user_properties` in the variable is not sent as an event parameter. Each entry in it is set as a user property (see [User Properties](#user-properties))
+- Web-only `gtag.js` config parameters in the variable are not sent to Firebase. They control measurement in the browser, such as cookies and destinations, and are not needed for app measurement. The following parameters are removed: `allow_ad_personalization_signals`, `allow_google_signals`, `client_id`, `cookie_domain`, `cookie_expires`, `cookie_flags`, `cookie_path`, `cookie_prefix`, `cookie_update`, `first_party_collection`, `ignore_referrer`, `send_page_view`, `server_container_url`, `transport_url`, `update` (see also the [GA4 config reference](https://developers.google.com/analytics/devguides/collection/ga4/reference/config))
 
 ### Event Name
 
 The Firebase Analytics event name (e.g. `screen_view`, `purchase`).
 
 - Must start with a letter
-- Only letters, numbers, and underscores allowed
-- Max 40 characters
+- Can contain only letters, numbers, and underscores
+- Can be up to 40 characters long
 - Leave blank to send user properties only, without logging an event
 
 **Restricted prefixes**: Must not start with `_`, `firebase_`, `ga_`, `google_`, or `gtag.`
 
-https://firebase.google.com/docs/reference/cpp/group/event-names
+See also: [Firebase event names reference](https://firebase.google.com/docs/reference/cpp/group/event-names)
 
 ### Event Parameters
 
-Key-value pairs sent as event parameters. Parameter names follow the same rules as the event name (max 40 characters). Parameter values are truncated to 100 characters if exceeded.
+Key-value pairs sent as event parameters. Parameter names follow the same rules as the event name (max 40 characters). Parameter values longer than 100 characters are truncated.
 
-The following key names receive special treatment:
+The following key names are handled differently:
 
-- `items` — cannot be used; use the dedicated **Items (Array Variable)** field instead (rejected in the GTM UI)
-- The web-only `gtag.js` config parameters listed in the [settings variable section](#google-tag-settings-variable-optional) — rejected in the GTM UI, and removed at runtime if supplied through a variable
-- `user_properties` — not sent as an event parameter. Assign a variable that returns an object, and each entry is applied via `setUserProperty`, the same way as `user_properties` in the settings variable. Entries in the **User Properties** table take precedence over entries supplied this way. Non-object values are skipped
+- `items`: cannot be used. Use the dedicated **Items (Array Variable)** field instead (entering it in the GTM UI causes an error)
+- The web-only `gtag.js` config parameters listed in the [settings variable section](#google-tag-settings-variable-optional): cannot be used. Entering one in the GTM UI causes an error, and any included in the settings variable are removed at runtime
+- `user_properties`: not sent as an event parameter. If you set its value to a variable that returns an object, each entry is set as a user property, in the same way as `user_properties` in the settings variable. If the **User Properties** table has a property with the same name, the value in the table takes precedence. Non-object values are ignored
 
 #### Page Parameters (Automatic) *(optional)*
 
 The radio buttons at the top of the **Event Parameters** section control whether page information is added automatically as event parameters:
 
-- `page_location` — the page URL (anything after the `#` character is omitted)
-- `page_title` — the page title
-- `page_referrer` — the URL of the previous page (equivalent to document.referrer)
+- `page_location`: the page URL (without the `#` and anything after it)
+- `page_title`: the page title
+- `page_referrer`: the URL of the previous page (equivalent to `document.referrer`)
 
 The default is **Do not add automatically**.
 
 When set to **Add automatically**:
 
-- If the same parameter name is set in the settings variable or in the event parameters table, that value takes precedence over the automatic one
+- If the same parameter name is set in the settings variable or in the event parameters table, that value takes precedence
 - Parameters whose value is empty (e.g. `page_referrer` on a page with no referrer) are not sent
-- Like all other parameter values, values exceeding 100 characters are truncated (note that `page_location` can easily exceed this limit)
+- As with other parameters, values longer than 100 characters are truncated. Note that `page_location` can easily exceed this limit
 
 #### Campaign Parameters from UTM (Automatic) *(optional)*
 
@@ -99,27 +101,27 @@ The default is **Do not add automatically**.
 
 When set to **Add automatically**:
 
-- If the same parameter name is set in the settings variable or in the event parameters table, that value takes precedence over the automatic one
+- If the same parameter name is set in the settings variable or in the event parameters table, that value takes precedence
 - `utm_*` parameters that are missing from the URL or have an empty value are not sent
-- Values exceeding 100 characters are truncated with a warning
+- Values longer than 100 characters are truncated
 
-**Note**: on app data streams, these are recorded as regular event parameters. They do **not** populate the GA4 traffic acquisition dimensions (session source/medium etc.).
+**Note**: on app data streams, these are recorded as regular event parameters. They are not reflected in GA4 traffic acquisition dimensions such as "Session source / medium".
 
 #### Items (Array Variable) *(optional)*
 
-Enable **Send items parameter** to send an `items` array to Firebase (required for e-commerce events such as `purchase`). Select a GTM variable that returns an array of item objects. This dedicated field is provided because the standard event parameters table cannot handle arrays (object and array values are skipped with a warning).
+Enable **Send items parameter** to send an `items` array to Firebase (required for e-commerce events such as `purchase`). Select a GTM variable that returns an array of item objects. Arrays cannot be sent from the event parameters table, so `items` has its own field.
 
-The template converts the `quantity` and `index` fields of each item to integers before passing them to the native interface, because the Firebase Analytics SDK expects them as `Long` (Android) / `Int` (iOS).
+If `quantity` or `index` in an item is a number, any decimal part is dropped so that it is passed to the native interface as an integer. The Firebase Analytics SDK requires integers for these fields (`Long` on Android, `Int` on iOS).
 
-If the selected variable returns an empty array or a non-array value, the `items` parameter is not sent and a warning is logged to the console.
+If the selected variable returns an empty array or a non-array value, the `items` parameter is not sent.
 
 #### Native Interface Customization for items
 
-The native interface sample implementations shown in the [official documentation](https://firebase.google.com/docs/analytics/webview#implement-native-interface) cannot process the `items` array as-is. The following customizations are required.
+The native interface sample implementations shown in the [official documentation](https://firebase.google.com/docs/analytics/webview#implement-native-interface) are not designed for sending the `items` array. If you use `items`, make the following customizations.
 
 ##### Android
 
-The `bundleFromJson` helper in the official sample only handles primitive types (String, Integer, Double). Add `JSONArray` handling so that `items` is correctly converted to a `Bundle[]` array.
+The [`bundleFromJson` method in the official sample](https://github.com/FirebaseExtended/analytics-webview/blob/79ca8cb28df94241ca64dc3324b5fec82e78e6c1/android/app/src/main/java/com/google/firebase/quickstart/analytics/webview/AnalyticsWebInterface.java#L61-L93) handles only String, Integer, and Double values, so arrays are not sent. Add `JSONArray` handling so that `items` is converted to an array of `Bundle` objects.
 
 ```java
 private Bundle bundleFromJson(String json) {
@@ -159,7 +161,7 @@ private Bundle bundleFromJson(String json) {
 
 ##### iOS
 
-When WKWebView passes a JavaScript number to Swift via `postMessage`, it is always wrapped in an `NSNumber`. If an `NSNumber` backed by a `Double` is passed for fields the Firebase SDK expects as `Int` (`quantity` and `index`), the value may be recorded as `0`. Explicitly convert these integer fields after receiving the message.
+A JavaScript number sent via `postMessage` arrives in Swift as an `NSNumber`. `quantity` and `index` must be passed to the SDK as `Int`; if an `NSNumber` backed by a `Double` is passed as is, the value may be recorded as `0`. Convert these two fields to `Int` after receiving the message.
 
 ```swift
 func userContentController(_ userContentController: WKUserContentController,
@@ -194,44 +196,49 @@ func userContentController(_ userContentController: WKUserContentController,
 
 ### User Properties
 
-Key-value pairs set as Firebase Analytics user properties. Property names must start with a letter, use only letters, numbers, and underscores, and be max 24 characters. Values exceeding 36 characters are automatically truncated.
+Key-value pairs set as Firebase Analytics user properties. Property names must start with a letter, use only letters, numbers, and underscores, and be no longer than 24 characters. Values longer than 36 characters are truncated.
 
-User properties are merged in the following order, later ones taking precedence: `user_properties` in the settings variable → `user_properties` in the event parameters table → this table.
+If a user property with the same name is set in more than one place, the order of precedence is as follows:
+
+1. The value in this table
+2. `user_properties` in the event parameters table
+3. `user_properties` in the settings variable
 
 **Restricted prefixes**: Must not start with `_`, `firebase_`, `ga_`, or `google_`
 
 ### Value Type Handling
 
-Event parameter and user property values are checked at runtime before being sent.
+Event parameter and user property values are handled according to their type, as follows.
 
 | Value type | Behavior |
 |---|---|
 | string / number | Sent as-is. Numbers set as user property values are converted to strings (the native interfaces only accept string values) |
 | boolean | Converted to the string `'true'` / `'false'` |
-| object / array / function | Skipped with a warning (for the `items` array, use the dedicated Items field) |
-| `undefined` | Treated as "not set" — the settings variable value is kept |
-| `null` | Sent as-is, overriding the settings variable value |
+| object / array / function | Not sent (use the dedicated Items field for `items`; for `user_properties`, see [Event Parameters](#event-parameters)) |
+| `undefined` | Treated as not set. If the settings variable has a value with the same name, that value is used |
+| `null` | Sent as-is. Overrides any value with the same name in the settings variable |
 
 ## Runtime Behavior
 
 - The Android interface is checked first; if found, it is used
 - If the Android interface is not found, the iOS interface is used
-- If neither interface is found, the tag does nothing
-- Values exceeding the character limits are truncated at runtime
-- If the event name is blank and there are no user properties to send, the tag fails as a misconfiguration (visible in preview mode)
+- If neither interface is found, the tag finishes without sending anything (its status is reported as successful)
+- When a value is truncated or left out, a message is logged to the browser console (in preview mode only)
+- If the event name is blank and there are no user properties to send, the tag treats this as a misconfiguration and fails (visible in preview mode)
 
 ## Recommended Setup 1: Preventing Data from Being Sent to Unintended GA4 Properties
 
-When a web page with this tag is opened inside a third-party app's WebView (e.g. the Facebook app), and that app also implements a similar JavaScript interface with Firebase Analytics, your event data could be sent to the third party's Google Analytics.
-To avoid this, we recommend configuring your tag so that it does not fire inside third-party apps, based on your own app's User-Agent string or similar signals.
+Web pages with this tag may also be opened in the WebView of a third-party app, such as a social media app. If that app implements Firebase Analytics and a native interface with the same name, your event data could be sent to the third party's GA4 property.
+To prevent this, we recommend using the User-Agent or similar information to identify your own app, and configuring the tag so that it does not fire in third-party apps. Because of GTM sandbox restrictions, the template itself cannot restrict its behavior by User-Agent.
 
-(Note: due to GTM sandbox restrictions, User-Agent–based restriction inside the template itself is not supported.)
-
-Use the following example as a reference.
+The following is an example setup.
 
 ### Create a Variable: "cjs - Official App Verification"
 
-This variable returns `true` when the browser (WebView) User-Agent string contains a specific phrase AND the JavaScript interface is available (i.e. data can be sent to Firebase). Otherwise, it returns `false`.
+This variable returns `true` when both of the following conditions are met, and `false` otherwise.
+
+- The User-Agent contains a string that identifies your app
+- The native interface is available (GTM can send events to Firebase)
 
 #### Variable type
 
@@ -239,9 +246,7 @@ Custom JavaScript variable
 
 #### Custom JavaScript
 
-Replace `'INSERT HERE YOUR APP USER AGENT KEY'` with a distinctive string contained in the User-Agent of the app you want to measure.
-
-Based on the User-Agent, the variable checks that the page is running in your app's WebView and that GTM can send events to Firebase. It returns `true` when all conditions are met, and `false` otherwise.
+Replace `'INSERT HERE YOUR APP USER AGENT KEY'` with a string that appears only in the User-Agent of the app you want to measure.
 
 ```js
 function(){
@@ -255,8 +260,8 @@ function(){
 
 ### Create a Trigger: "event - .* - excl. Official App WebView"
 
-This trigger fires when the condition "the page is open inside the target app's WebView AND GTM can send data to Firebase" is NOT met.
-Attach it as an exception trigger to the WebView measurement tags created from this template, to prevent events from being sent to an unintended Firebase instance from another app's WebView.
+This trigger fires when the variable above is `false`, that is, when the page is opened outside the target app's WebView or the native interface is not available.
+Add it as an [exception trigger](https://support.google.com/tagmanager/answer/7679318) (also called a blocking trigger) to the tags created from this template, so that they do not fire in the WebViews of third-party apps.
 
 #### Trigger type
 
@@ -268,7 +273,7 @@ Custom Event trigger
 .*
 ```
 
-✅ Use regex matching
+Select the **Use regex matching** checkbox.
 
 #### This trigger fires on
 
@@ -280,7 +285,7 @@ Fire this trigger when an Event occurs and all of these conditions are true:
 
 ## Recommended Setup 2: Preventing Duplicate Data in GA4
 
-If a standard GA4 tag and a tag created from this template fire at the same time inside a WebView and send data to the same GA4 property, the same user action could be double-counted across the web stream and the app stream. To avoid this, add the following exception trigger to your standard GA4 tags so that they do not fire inside the WebView.
+If a standard GA4 tag and a tag created from this template both fire in a WebView and send data to the same GA4 property, a single user action is counted twice, once in the web stream and once in the app stream. To prevent this, add the following exception trigger to your standard GA4 tags so that they do not fire in the target app's WebView.
 
 ### Create a Variable: "cjs - Official App Verification"
 
@@ -288,8 +293,8 @@ Use the variable created in Recommended Setup 1.
 
 ### Create a Trigger: "event - .* - Official App WebView"
 
-This trigger fires when the condition "the page is open inside the target app's WebView AND GTM can send data to Firebase" is met.
-Attach it as an exception trigger to your standard GA4 tags, to prevent data from being sent to the GA4 web stream inside the WebView.
+This trigger fires when the variable above is `true`, that is, when the page is opened in the target app's WebView and the native interface is available.
+Add it as an exception trigger to your standard GA4 tags, so that no data is sent to the GA4 web stream from the target app's WebView.
 
 #### Trigger type
 
@@ -301,7 +306,7 @@ Custom Event trigger
 .*
 ```
 
-✅ Use regex matching
+Select the **Use regex matching** checkbox.
 
 #### This trigger fires on
 
@@ -313,9 +318,9 @@ Fire this trigger when an Event occurs and all of these conditions are true:
 
 ## Notes
 
-- This template targets the GTM **Web** container only
-- For tags created from this template to work, the GTM Web container must load inside the WebView (some apps are configured so that GTM is not loaded in WebViews)
-- Naming rules for event names, parameter names, and user property names are validated in the GTM UI only for values typed directly into the fields. Values supplied through variables bypass this validation (Firebase applies its own limits separately)
+- This template is for GTM Web containers only
+- For the tags to work, the GTM Web container must be loaded on the page shown in the WebView. Some apps and sites are set up not to load GTM in WebViews, so check this beforehand
+- Event names, parameter names, and user property names are checked against the naming rules only when typed directly into the GTM UI. Names supplied through variables are not checked, so make sure that they follow the Firebase naming rules
 
 ## License
 

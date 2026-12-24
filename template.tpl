@@ -17,7 +17,7 @@ ___INFO___
     "id": "brand_dummy",
     "displayName": "Ayudante,inc."
   },
-  "description": "Sends events and user properties from an in-app WebView to the Firebase Analytics native SDK. Supports the Android (AnalyticsWebInterface) and iOS (webkit.messageHandlers.firebase) native interfaces. Setup instructions: https://firebase.google.com/docs/analytics/webview",
+  "description": "Sends events and user properties from a web page in an in-app WebView to the app's Firebase Analytics SDK. Supports the Android (AnalyticsWebInterface) and iOS (webkit.messageHandlers.firebase) native interfaces. Setup instructions: https://firebase.google.com/docs/analytics/webview",
   "categories": ["ANALYTICS"],
   "containerContexts": [
     "WEB"
@@ -67,11 +67,11 @@ ___TEMPLATE_PARAMETERS___
       }
     ],
     "help": {
-      "text": "Specify the name of the event. Must start with a letter. Only letters, numbers, and underscores allowed (no spaces). Max 40 characters. Must not start with \"_\", \"firebase_\", \"ga_\", \"google_\", or \"gtag.\". Leave blank to log no event and send user properties only. \u003ca href\u003d\"https://support.google.com/analytics/answer/13316687\"\u003eEvent naming rules\u003c/a\u003e",
+      "text": "Specify the name of the event. Must start with a letter. Only letters, numbers, and underscores allowed (no spaces). Max 40 characters. Must not start with \"_\", \"firebase_\", \"ga_\", \"google_\", or \"gtag.\". Leave blank to send user properties only, without logging an event. \u003ca href\u003d\"https://support.google.com/analytics/answer/13316687\"\u003eEvent naming rules\u003c/a\u003e",
       "translations": [
         {
           "locale": "ja",
-          "text": "イベント名を指定します。英字で始まり、英字・数字・アンダースコアのみ使用できます（スペース不可）。最大40文字。\"_\"・\"firebase_\"・\"ga_\"・\"google_\"・\"gtag.\" で始まる名前は使用できません。空欄にするとイベントは記録せず、ユーザープロパティのみ送信します。 \u003ca href\u003d\"https://support.google.com/analytics/answer/13316687\"\u003eイベント命名規則\u003c/a\u003e"
+          "text": "イベント名を指定します。英字で始まり、英字・数字・アンダースコアのみ使用できます（スペース不可）。最大40文字。\"_\"・\"firebase_\"・\"ga_\"・\"google_\"・\"gtag.\" で始まる名前は使用できません。空欄にするとイベントを記録せず、ユーザープロパティのみ送信します。 \u003ca href\u003d\"https://support.google.com/analytics/answer/13316687\"\u003eイベント命名規則\u003c/a\u003e"
         }
       ]
     }
@@ -107,11 +107,11 @@ ___TEMPLATE_PARAMETERS___
     "selectItems": [],
     "simpleValueType": true,
     "help": {
-      "text": "Select a Google Tag Settings variable to load shared event parameters and user properties. If the same parameter or user property name is set both here and in the variable, the value configured in this tag takes precedence. \"user_properties\" in the variable is applied as user properties. Web-only gtag config parameters (cookie settings etc.) are not forwarded to Firebase.",
+      "text": "Select a Google Tag Settings variable to load shared event parameters and user properties. If the same parameter or user property name is set both in the variable and in this tag, this tag's value takes precedence. Entries in \"user_properties\" in the variable are set as user properties. Web-only gtag.js config parameters, such as cookie settings, are not sent to Firebase.",
       "translations": [
         {
           "locale": "ja",
-          "text": "「Google タグ: 設定」変数を選択すると、共通のイベントパラメータとユーザープロパティを読み込みます。このタグ内で直接設定したパラメータ・ユーザープロパティと変数の値が同じ名前の場合は、このタグ内の設定が優先されます。変数内の \"user_properties\" はユーザープロパティとして設定されます。Web 専用の gtag 設定パラメータ（Cookie 設定など）は Firebase へ転送されません。"
+          "text": "「Google タグ: 設定」変数を選択すると、共通のイベントパラメータとユーザープロパティを読み込みます。同じ名前のパラメータ・ユーザープロパティが変数とこのタグの両方にある場合は、このタグで設定した値を優先します。変数内の \"user_properties\" に含まれる各項目は、ユーザープロパティとして設定します。Web 専用の gtag.js 設定パラメータ（Cookie 設定など）は Firebase へ送信しません。"
         }
       ]
     },
@@ -162,11 +162,11 @@ ___TEMPLATE_PARAMETERS___
         "simpleValueType": true,
         "defaultValue": "none",
         "help": {
-          "text": "When set to \"Add automatically\", the current page URL without the # fragment (page_location), document title (page_title), and referrer (page_referrer) are added as event parameters. If any of these parameters is also set in the settings variable or in the Event Parameters table, that value takes precedence over the automatic one.",
+          "text": "When set to \"Add automatically\", the page URL without the # and anything after it (page_location), the page title (page_title), and the URL of the previous page (page_referrer) are added as event parameters. If the same parameter name is set in the settings variable or in the Event Parameters table, that value takes precedence.",
           "translations": [
             {
               "locale": "ja",
-              "text": "「Add automatically（自動的に付与する）」を選ぶと、現在のページURL（page_location、#以降のフラグメントを除く）・ドキュメントタイトル（page_title）・リファラー（page_referrer）をイベントパラメータとして自動付与します。これらのパラメータが設定変数またはイベントパラメータの表でも設定されている場合は、自動付与の値よりそちらが優先されます。"
+              "text": "「Add automatically（自動的に付与する）」を選ぶと、ページの URL（page_location、# 以降は除く）、ページのタイトル（page_title）、遷移元ページの URL（page_referrer）をイベントパラメータとして付与します。同じ名前のパラメータを設定変数またはイベントパラメータの表で設定している場合は、そちらの値を優先します。"
             }
           ]
         }
@@ -175,11 +175,11 @@ ___TEMPLATE_PARAMETERS___
         "type": "RADIO",
         "name": "autoUtmParams",
         "displayName": {
-          "text": "Event parameters from URL utm_parameters (source / medium / campaign / campaign_id / term / content)",
+          "text": "Campaign parameters from utm parameters in the URL (source / medium / campaign / campaign_id / term / content)",
           "translations": [
             {
               "locale": "ja",
-              "text": "URL の utm パラメータをイベントパラメータに反映（source / medium / campaign / campaign_id / term / content）"
+              "text": "URL の utm パラメータから付与するキャンペーンパラメータ（source / medium / campaign / campaign_id / term / content）"
             }
           ]
         },
@@ -196,11 +196,11 @@ ___TEMPLATE_PARAMETERS___
         "simpleValueType": true,
         "defaultValue": "none",
         "help": {
-          "text": "When set to \"Add automatically\", utm parameters in the current page URL are added as event parameters: utm_source → source, utm_medium → medium, utm_campaign → campaign, utm_id → campaign_id, utm_term → term, utm_content → content. If the same parameter is set in the settings variable or in the Event Parameters table, that value takes precedence. Note: these values are recorded as parameters of this event only, not as session traffic source information — they do not populate the session-scoped dimensions (session source / medium etc.) or the GA4 traffic acquisition reports.",
+          "text": "When set to \"Add automatically\", the values of utm_source, utm_medium, utm_campaign, utm_id, utm_term, and utm_content in the current page URL are added as the event parameters source, medium, campaign, campaign_id, term, and content, respectively. If the same parameter name is set in the settings variable or in the Event Parameters table, that value takes precedence. Note: these values are recorded only as parameters of this event. They are not reflected in session-scoped dimensions such as \"Session source / medium\" or in the GA4 Traffic acquisition report.",
           "translations": [
             {
               "locale": "ja",
-              "text": "「Add automatically（自動的に付与する）」を選ぶと、現在のページURLの utm パラメータをイベントパラメータとして付与します: utm_source → source、utm_medium → medium、utm_campaign → campaign、utm_id → campaign_id、utm_term → term、utm_content → content。同名のパラメータが設定変数またはイベントパラメータの表で設定されている場合はそちらが優先されます。注意: これらの値はセッションの参照元情報としてではなく、このイベント単体のパラメータとして記録されます。セッションスコープのディメンション（セッションのソース / メディアなど）や GA4 の集客（トラフィック獲得）レポートには反映されません。"
+              "text": "「Add automatically（自動的に付与する）」を選ぶと、現在のページ URL にある utm_source、utm_medium、utm_campaign、utm_id、utm_term、utm_content の値を、それぞれ source、medium、campaign、campaign_id、term、content というイベントパラメータとして付与します。同じ名前のパラメータを設定変数またはイベントパラメータの表で設定している場合は、そちらの値を優先します。注意: これらの値は、このイベントのパラメータとしてのみ記録されます。「セッションのソース / メディア」などのセッション単位のディメンションや、GA4 のトラフィック獲得レポートには反映されません。"
             }
           ]
         }
@@ -217,7 +217,7 @@ ___TEMPLATE_PARAMETERS___
               "translations": [
                 {
                   "locale": "ja",
-                  "text": "イベント パラメータ"
+                  "text": "イベントパラメータ"
                 }
               ]
             },
@@ -251,7 +251,7 @@ ___TEMPLATE_PARAMETERS___
               {
                 "type": "REGEX",
                 "args": ["^(?!(allow_ad_personalization_signals|allow_google_signals|client_id|cookie_domain|cookie_expires|cookie_flags|cookie_path|cookie_prefix|cookie_update|first_party_collection|ignore_referrer|send_page_view|server_container_url|transport_url|update)$).+$"],
-                "errorMessage": "This parameter name is a web-only gtag config parameter and cannot be sent to Firebase from a WebView"
+                "errorMessage": "This is a web-only gtag.js config parameter and cannot be used as a parameter name"
               }
             ]
           },
@@ -302,11 +302,11 @@ ___TEMPLATE_PARAMETERS___
         "selectItems": [],
         "simpleValueType": true,
         "help": {
-          "text": "Select a GTM variable that returns an array of item objects, such as a Data Layer Variable that reads \"ecommerce.items\". Sent as the \"items\" parameter (required for ecommerce events such as \"purchase\"). Note: the sample native interface in the Firebase documentation cannot process the items array as-is. <a href=\"https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge/blob/main/README.md#native-interface-customization-for-items\">Required native interface customization</a>",
+          "text": "Select a GTM variable that returns an array of item objects, such as a Data Layer Variable that reads \"ecommerce.items\". Sent as the \"items\" parameter (required for ecommerce events such as \"purchase\"). Note: the sample native interface implementations in the Firebase documentation are not designed for sending the items array, so you need to customize the native interface in your app. <a href=\"https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge/blob/main/README.md#native-interface-customization-for-items\">How to customize the native interface</a>",
           "translations": [
             {
               "locale": "ja",
-              "text": "アイテムオブジェクトの配列を返す GTM 変数を選択します（例: \"ecommerce.items\" を参照する「データレイヤーの変数」）。\"items\" パラメータとして送信されます（\"purchase\" などの e コマースイベントに必要です）。注意: Firebase 公式ドキュメントのサンプル実装のままでは、ネイティブインターフェースが items 配列を処理できません。<a href=\"https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge/blob/main/README.ja.md#items-を使用するためのネイティブインターフェース-カスタマイズ\">必要なカスタマイズ</a>"
+              "text": "商品情報のオブジェクトを並べた配列を返す GTM 変数を選択します（例: \"ecommerce.items\" を参照する「データレイヤーの変数」）。配列は \"items\" パラメータとして送信します（\"purchase\" などの e コマースイベントに必要です）。注意: Firebase 公式ドキュメントにあるネイティブインターフェースのサンプル実装は、items 配列の送信を考慮していないため、アプリ側でカスタマイズが必要です。<a href=\"https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge/blob/main/README.ja.md#items-を使用するためのネイティブインターフェース-カスタマイズ\">カスタマイズの方法</a>"
             }
           ]
         },
@@ -335,7 +335,7 @@ ___TEMPLATE_PARAMETERS___
       "translations": [
         {
           "locale": "ja",
-          "text": "ユーザー プロパティ"
+          "text": "ユーザープロパティ"
         }
       ]
     },
