@@ -117,11 +117,11 @@ If the selected variable returns an empty array or a non-array value, the `items
 
 #### Native Interface Customization for items
 
-The native interface sample implementations shown in the [official documentation](https://firebase.google.com/docs/analytics/webview#implement-native-interface) cannot process the `items` array as-is. The following customizations are required.
+The native interface sample implementations shown in the [official documentation](https://firebase.google.com/docs/analytics/webview#implement-native-interface) are not designed for sending the `items` array. If you use `items`, make the following customizations.
 
 ##### Android
 
-The `bundleFromJson` method in the official sample handles only String, Integer, and Double values. Add `JSONArray` handling so that `items` is converted to an array of `Bundle` objects.
+The [`bundleFromJson` method in the official sample](https://github.com/FirebaseExtended/analytics-webview/blob/79ca8cb28df94241ca64dc3324b5fec82e78e6c1/android/app/src/main/java/com/google/firebase/quickstart/analytics/webview/AnalyticsWebInterface.java#L61-L93) handles only String, Integer, and Double values, so arrays are not sent. Add `JSONArray` handling so that `items` is converted to an array of `Bundle` objects.
 
 ```java
 private Bundle bundleFromJson(String json) {

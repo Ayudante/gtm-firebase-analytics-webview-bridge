@@ -117,11 +117,11 @@ Firebase Analytics のイベント名（例: `screen_view`、`purchase`）。
 
 #### items を使用するためのネイティブインターフェース カスタマイズ
 
-[公式ドキュメント](https://firebase.google.com/docs/analytics/webview?hl=ja#implement-native-interface)に示されているネイティブインターフェースのサンプル実装は、そのままでは `items` 配列を処理できません。以下のカスタマイズが必要です。
+[公式ドキュメント](https://firebase.google.com/docs/analytics/webview?hl=ja#implement-native-interface)に示されているネイティブインターフェースのサンプル実装は、`items` 配列の送信を考慮していません。`items` を使用する場合は、次のカスタマイズを行ってください。
 
 ##### Android
 
-公式サンプルの `bundleFromJson` メソッドが処理するのは、String、Integer、Double の値だけです。`items` を `Bundle` の配列に変換できるように、`JSONArray` の処理を追加してください。
+[公式サンプルの `bundleFromJson` メソッド](https://github.com/FirebaseExtended/analytics-webview/blob/79ca8cb28df94241ca64dc3324b5fec82e78e6c1/android/app/src/main/java/com/google/firebase/quickstart/analytics/webview/AnalyticsWebInterface.java#L61-L93)が処理するのは、String、Integer、Double の値だけで、配列は送信されません。`items` を `Bundle` の配列に変換できるように、`JSONArray` の処理を追加してください。
 
 ```java
 private Bundle bundleFromJson(String json) {
