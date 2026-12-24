@@ -1,6 +1,10 @@
 homepage: "https://ayudante.jp/"
 documentation: "https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge#readme"
 versions:
+  - sha: 9a7b5e99bc7848b7ec924477ef58e49ce75cdadd
+    changeNotes: |-
+      Improve field labels, help texts and the template description.
+      No functional changes.
   - sha: 4f9ec38371f542fc6c40c730225d8a260822a0d5
     changeNotes: |-
       Rename the template to "Firebase Analytics WebView Bridge by Ayudante"
