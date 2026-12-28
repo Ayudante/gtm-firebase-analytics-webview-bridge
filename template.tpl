@@ -409,6 +409,7 @@ const copyFromWindow = require('copyFromWindow');
 const callInWindow   = require('callInWindow');
 const makeTableMap   = require('makeTableMap');
 const makeString     = require('makeString');
+const getType        = require('getType');
 const getUrl         = require('getUrl');
 const readTitle      = require('readTitle');
 const getReferrerUrl = require('getReferrerUrl');
@@ -593,7 +594,7 @@ if (data.eventName) {
     if (isExcludedParam(paramKey)) continue;
     if (paramKey === 'user_properties') {
       var upObj = rawParams[paramKey];
-      if (typeof upObj === 'object' && upObj !== null && typeof upObj.length !== 'number') {
+      if (getType(upObj) === 'object') {
         tableUserProps = upObj;
       } else if (typeof upObj !== 'undefined') {
         logToConsole('[FA WebView Bridge] "user_properties" must be an object. Skipped.');
@@ -609,7 +610,7 @@ if (data.eventName) {
   }
 
   if (data.useItems && data.itemsParam) {
-    if (typeof data.itemsParam === 'object' && data.itemsParam !== null && typeof data.itemsParam.length === 'number') {
+    if (getType(data.itemsParam) === 'array') {
       if (data.itemsParam.length > 0) {
         params.items = normalizeItems(data.itemsParam);
       } else {
@@ -635,12 +636,16 @@ if (data.eventName) {
 // settings variable → event parameters table (user_properties key) → User Properties table
 var mergedUserProps = {};
 
-if (settingsVar && typeof settingsVar.user_properties === 'object' && settingsVar.user_properties !== null) {
-  for (var upSettingsKey in settingsVar.user_properties) {
-    var upSVal = sanitizeUserProp(settingsVar.user_properties[upSettingsKey], upSettingsKey);
-    if (typeof upSVal !== 'undefined') {
-      mergedUserProps[upSettingsKey] = upSVal;
+if (settingsVar && typeof settingsVar.user_properties !== 'undefined') {
+  if (getType(settingsVar.user_properties) === 'object') {
+    for (var upSettingsKey in settingsVar.user_properties) {
+      var upSVal = sanitizeUserProp(settingsVar.user_properties[upSettingsKey], upSettingsKey);
+      if (typeof upSVal !== 'undefined') {
+        mergedUserProps[upSettingsKey] = upSVal;
+      }
     }
+  } else {
+    logToConsole('[FA WebView Bridge] "user_properties" in the settings variable must be an object. Skipped.');
   }
 }
 
@@ -1749,6 +1754,100 @@ scenarios:
       'user_type',
       'basic'
     );
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: 'Accept numeric length key in user_properties in event parameters table (Android)'
+  code: |-
+    const mockData = {
+      eventName: 'login',
+      useSettingsVariable: true,
+      settingsVariable: {user_properties: {plan: 'free'}},
+      eventParams: [
+        {eventParamKey: 'user_properties', eventParamVal: {length: 3, plan: 'premium'}}
+      ]
+    };
+
+    mock('makeTableMap', function(tableArr, keyCol, valCol) {
+      var result = {};
+      tableArr.forEach(function(row) { result[row[keyCol]] = row[valCol]; });
+      return result;
+    });
+    mock('copyFromWindow', function(key) {
+      if (key === 'AnalyticsWebInterface.logEvent') return function() {};
+      if (key === 'AnalyticsWebInterface.setUserProperty') return function() {};
+      return undefined;
+    });
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasCalledWith('AnalyticsWebInterface.setUserProperty', 'length', '3');
+    assertApi('callInWindow').wasCalledWith('AnalyticsWebInterface.setUserProperty', 'plan', 'premium');
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: 'Skip and warn when user_properties in event parameters table is an array (Android)'
+  code: |-
+    const mockData = {
+      eventName: 'login',
+      eventParams: [
+        {eventParamKey: 'user_properties', eventParamVal: ['a', 'b']}
+      ]
+    };
+
+    mock('makeTableMap', function(tableArr, keyCol, valCol) {
+      var result = {};
+      tableArr.forEach(function(row) { result[row[keyCol]] = row[valCol]; });
+      return result;
+    });
+    mock('copyFromWindow', function(key) {
+      if (key === 'AnalyticsWebInterface.logEvent') return function() {};
+      if (key === 'AnalyticsWebInterface.setUserProperty') return function() {};
+      return undefined;
+    });
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasNotCalledWith('AnalyticsWebInterface.setUserProperty', '0', 'a');
+    assertApi('logToConsole').wasCalledWith('[FA WebView Bridge] "user_properties" must be an object. Skipped.');
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: 'Skip and warn when user_properties in settings variable is an array (Android)'
+  code: |-
+    const mockData = {
+      eventName: 'login',
+      useSettingsVariable: true,
+      settingsVariable: {user_properties: ['a', 'b']}
+    };
+
+    mock('copyFromWindow', function(key) {
+      if (key === 'AnalyticsWebInterface.logEvent') return function() {};
+      if (key === 'AnalyticsWebInterface.setUserProperty') return function() {};
+      return undefined;
+    });
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasNotCalledWith('AnalyticsWebInterface.setUserProperty', '0', 'a');
+    assertApi('logToConsole').wasCalledWith('[FA WebView Bridge] "user_properties" in the settings variable must be an object. Skipped.');
+    assertApi('gtmOnSuccess').wasCalled();
+
+- name: 'logEvent - skip items and warn when itemsParam is an object with length (Android)'
+  code: |-
+    const mockData = {
+      eventName: 'purchase',
+      useItems: true,
+      itemsParam: {length: 1}
+    };
+
+    mock('copyFromWindow', function(key) {
+      if (key === 'AnalyticsWebInterface.logEvent') return function() {};
+      if (key === 'AnalyticsWebInterface.setUserProperty') return function() {};
+      return undefined;
+    });
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasCalledWith('AnalyticsWebInterface.logEvent', 'purchase', '{}');
+    assertApi('logToConsole').wasCalledWith('[FA WebView Bridge] itemsParam is not an array. Skipped.');
     assertApi('gtmOnSuccess').wasCalled();
 
 - name: 'Auto page params - add page_location, page_title, page_referrer (Android)'
