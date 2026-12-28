@@ -1,6 +1,11 @@
 homepage: "https://ayudante.jp/"
 documentation: "https://github.com/Ayudante/gtm-firebase-analytics-webview-bridge#readme"
 versions:
+  - sha: 0cc90aa513dc44340f1f5be29d1c435bb8837c1e
+    changeNotes: |-
+      Fix type checks for user_properties and items. Objects with a numeric
+      "length" key are now accepted in user_properties, and invalid values
+      are skipped with a warning.
   - sha: 9a7b5e99bc7848b7ec924477ef58e49ce75cdadd
     changeNotes: |-
       Improve field labels, help texts and the template description.
